@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="no" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS QUANT // ML Trading & Super-Økonomi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for avanserte sanntidsgrafer -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#0b0e11',
+                        panel: '#12161c',
+                        panelHover: '#181e26',
+                        borderDark: '#1f2733',
+                        neonGreen: '#00f59b',
+                        neonCyan: '#00d2ff',
+                        neonPurple: '#8b5cf6'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-obsidian text-gray-200 font-sans antialiased selection:bg-neonGreen selection:text-obsidian overflow-x-hidden">
+
+    <!-- Topp-navigasjonsbar -->
+    <header class="h-14 bg-panel border-b border-borderDark px-4 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-neonGreen to-neonCyan flex items-center justify-center text-obsidian font-bold font-mono text-lg shadow-lg shadow-neonGreen/20">
+                N
+            </div>
+            <div>
+                <span class="font-bold tracking-wider text-white text-sm sm:text-base">NEXUS<span class="text-neonGreen">QUANT</span></span>
+                <span class="hidden md:inline-block ml-2 text-xs font-mono px-2 py-0.5 rounded bg-neonGreen/10 text-neonGreen border border-neonGreen/30">ML ENGINE v4.2 // MySQL 8.4</span>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3 sm:space-x-5">
+            <!-- Status-indikator -->
+            <div class="hidden sm:flex items-center space-x-2 text-xs font-mono bg-obsidian px-3 py-1.5 rounded-lg border border-borderDark">
+                <span class="w-2 h-2 rounded-full bg-neonGreen animate-pulse"></span>
+                <span class="text-gray-400">NEURAL NET:</span>
+                <span class="text-neonGreen font-semibold">AKTIV (1.4ms)</span>
+            </div>
+            
+            <!-- Knapp for å vise MySQL 8.4 SQL-skjema i modal -->
+            <button onclick="toggleSqlModal()" class="text-xs font-mono bg-panelHover hover:bg-borderDark text-neonCyan border border-neonCyan/40 px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                <span>MySQL 8.4 Skjema</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Hovedlayout: Venstre Sidebar + Midtre Grid + Høyre Kontrollpanel -->
+    <div class="flex flex-col lg:flex-row min-h-[calc(100vh-3.5rem)]">
+
+        <!-- Venstre Navigasjonssidebar -->
+        <aside class="w-full lg:w-60 bg-panel border-b lg:border-b-0 lg:border-r border-borderDark p-4 flex flex-row lg:flex-col justify-between overflow-x-auto">
+            <nav class="flex lg:flex-col space-x-2 lg:space-x-0 lg:space-y-1.5 w-full">
+                <div class="hidden lg:block text-[11px] font-mono uppercase tracking-wider text-gray-500 mb-2 px-2">Hovedmoduler</div>
+                
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-neonGreen/10 text-neonGreen border border-neonGreen/30 whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full bg-neonGreen"></span>
+                    <span>Live Trading & AI</span>
+                </button>
+                
+                <button onclick="switchTab('templates')" id="nav-templates" class="nav-btn flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-panelHover hover:text-white transition whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full bg-gray-600"></span>
+                    <span>ML & NN Maler</span>
+                </button>
+
+                <button onclick="switchTab('finance')" id="nav-finance" class="nav-btn flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-panelHover hover:text-white transition whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full bg-gray-600"></span>
+                    <span>Super-Økonomi & Kredit</span>
+                </button>
+
+                <div class="hidden lg:block text-[11px] font-mono uppercase tracking-wider text-gray-500 mt-6 mb-2 px-2">Aktive Modeller</div>
+                <div class="hidden lg:flex flex-col space-y-2 px-2 text-xs font-mono">
+                    <div class="flex justify-between items-center text-gray-400">
+                        <span>Transformer-BTC</span>
+                        <span class="text-neonGreen">94.2%</span>
+                    </div>
+                    <div class="flex justify-between items-center text-gray-400">
+                        <span>LSTM-MacroYield</span>
+                        <span class="text-neonCyan">88.7%</span>
+                    </div>
+                    <div class="flex justify-between items-center text-gray-400">
+                        <span>PPO-RiskGuard</span>
+                        <span class="text-neonPurple">99.1%</span>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Bunnboks i sidebar (kun desktop) -->
+            <div class="hidden lg:block mt-8 p-3 rounded-xl bg-obsidian border border-borderDark">
+                <div class="text-xs font-mono text-gray-400 mb-1">GPU CLUSTER LOAD</div>
+                <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden mb-2">
+                    <div class="bg-gradient-to-r from-neonGreen to-neonCyan h-full w-[76%]"></div>
+                </div>
+                <div class="flex justify-between text-[11px] font-mono text-gray-500">
+                    <span>8x H100 Tensor</span>
+                    <span class="text-neonGreen">76%</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Midtre Hovedinnhold (Inspirert av 5-kort + Grafer + Matrise i bildet) -->
+        <main class="flex-1 p-4 lg:p-5 space-y-5 overflow-y-auto">
+
+            <!-- RAD 1: 5 KPI-kort på topp (som i referansebildet) -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
+                <!-- KPI 1 -->
+                <div class="bg-panel border border-borderDark rounded-xl p-4 hover:border-neonGreen/40 transition">
+                    <div class="flex justify-between items-start text-xs font-mono text-gray-400">
+                        <span>ALPHA SCORE</span>
+                        <span class="text-neonGreen">+14.2%</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold font-mono text-neonGreen" id="kpi-alpha">92</span>
+                        <span class="text-[11px] text-gray-500 font-mono">/ 100 PTS</span>
+                    </div>
+                    <div class="mt-2 h-1 w-full bg-obsidian rounded-full overflow-hidden">
+                        <div class="bg-neonGreen h-full w-[92%]"></div>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bg-panel border border-borderDark rounded-xl p-4 hover:border-neonGreen/40 transition">
+                    <div class="flex justify-between items-start text-xs font-mono text-gray-400">
+                        <span>SHARPE RATIO</span>
+                        <span class="text-neonGreen">OPTIMAL</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold font-mono text-white">3.42</span>
+                        <span class="text-[11px] text-neonGreen font-mono">+0.18</span>
+                    </div>
+                    <div class="mt-2 h-1 w-full bg-obsidian rounded-full overflow-hidden">
+                        <div class="bg-neonGreen h-full w-[84%]"></div>
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="bg-panel border border-borderDark rounded-xl p-4 hover:border-neonGreen/40 transition">
+                    <div class="flex justify-between items-start text-xs font-mono text-gray-400">
+                        <span>WIN RATE (NN)</span>
+                        <span class="text-neonCyan">24H</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold font-mono text-neonGreen">78.4<span class="text-lg">%</span></span>
+                        <span class="text-[11px] text-gray-500 font-mono">142 TRADES</span>
+                    </div>
+                    <div class="mt-2 h-1 w-full bg-obsidian rounded-full overflow-hidden">
+                        <div class="bg-neonCyan h-full w-[78%]"></div>
+                    </div>
+                </div>
+
+                <!-- KPI 4 (Med sirkulær indikator) -->
+                <div class="bg-panel border border-borderDark rounded-xl p-4 hover:border-neonGreen/40 transition flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-mono text-gray-400">LIKVIDITET</div>
+                        <div class="text-2xl font-bold font-mono text-white mt-2">58<span class="text-sm text-neonGreen">M</span></div>
+                        <div class="text-[11px] font-mono text-gray-500 mt-1">NOK POOL</div>
+                    </div>
+                    <!-- SVG Radial Gauge -->
+                    <div class="relative w-14 h-14 flex items-center justify-center">
+                        <svg class="w-14 h-14 transform -rotate-90">
+                            <circle cx="28" cy="28" r="22" stroke="#1f2733" stroke-width="5" fill="transparent" />
+                            <circle cx="28" cy="28" r="22" stroke="#00f59b" stroke-width="5" fill="transparent" stroke-dasharray="138" stroke-dashoffset="35" stroke-linecap="round" />
+                        </svg>
+                        <span class="absolute text-xs font-mono font-bold text-neonGreen">75%</span>
+                    </div>
+                </div>
+
+                <!-- KPI 5 -->
+                <div class="bg-panel border border-borderDark rounded-xl p-4 hover:border-neonGreen/40 transition col-span-2 sm:col-span-1">
+                    <div class="flex justify-between items-start text-xs font-mono text-gray-400">
+                        <span>SUPER-ØKONOMI</span>
+                        <span class="text-neonGreen">APY</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold font-mono text-neonGreen">24.6<span class="text-lg">%</span></span>
+                        <span class="text-[11px] text-gray-500 font-mono">AI YIELD</span>
+                    </div>
+                    <div class="mt-2 h-1 w-full bg-obsidian rounded-full overflow-hidden">
+                        <div class="bg-neonGreen h-full w-[89%]"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RAD 2: Hovedgraf (Kombinert Søyle + Nevrale Prediksjonslinje) & Sirkulær Risiko/Kapital-oversikt -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                <!-- Venstre: Kombinert Trading & Neural Prediksjon -->
+                <div class="xl:col-span-7 bg-panel border border-borderDark rounded-xl p-4">
+                    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                        <div>
+                            <h2 class="text-sm font-semibold text-white">Nevral Prisprediksjon vs. Volumstrøm</h2>
+                            <p class="text-xs text-gray-400 font-mono">Deep Transformer + Orderbook Imbalance (Sanntid)</p>
+                        </div>
+                        <div class="flex space-x-1 bg-obsidian p-1 rounded-lg border border-borderDark text-xs font-mono">
+                            <button onclick="updateChartTimeframe('1H')" class="px-2.5 py-1 rounded bg-neonGreen/20 text-neonGreen">1H</button>
+                            <button onclick="updateChartTimeframe('4H')" class="px-2.5 py-1 rounded text-gray-400 hover:text-white">4H</button>
+                            <button onclick="updateChartTimeframe('1D')" class="px-2.5 py-1 rounded text-gray-400 hover:text-white">1D</button>
+                        </div>
+                    </div>
+                    <div class="h-64 w-full">
+                        <canvas id="neuralMainChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Høyre: Super-Økonomi Allokering & Nevrale Tillitsmålere (Gauges) -->
+                <div class="xl:col-span-5 bg-panel border border-borderDark rounded-xl p-4 flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-2">
+                        <div>
+                            <h2 class="text-sm font-semibold text-white">Super-Økonomi & Kapitalmotor</h2>
+                            <p class="text-xs text-gray-400 font-mono">Automatisk ML-finansiering & Likviditetsfordeling</p>
+                        </div>
+                        <span class="text-xs font-mono text-neonCyan bg-neonCyan/10 px-2 py-1 rounded">BALANSERT</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 items-center my-auto py-2">
+                        <!-- Mini-målere -->
+                        <div class="space-y-3">
+                            <div class="bg-obsidian p-3 rounded-lg border border-borderDark">
+                                <div class="flex justify-between text-xs font-mono mb-1">
+                                    <span class="text-gray-400">Algo-Trading</span>
+                                    <span class="text-neonGreen">48%</span>
+                                </div>
+                                <div class="w-full bg-gray-800 h-1.5 rounded-full">
+                                    <div class="bg-neonGreen h-full w-[48%] rounded-full"></div>
+                                </div>
+                            </div>
+                            <div class="bg-obsidian p-3 rounded-lg border border-borderDark">
+                                <div class="flex justify-between text-xs font-mono mb-1">
+                                    <span class="text-gray-400">ML Kreditt-Pool</span>
+                                    <span class="text-neonCyan">32%</span>
+                                </div>
+                                <div class="w-full bg-gray-800 h-1.5 rounded-full">
+                                    <div class="bg-neonCyan h-full w-[32%] rounded-full"></div>
+                                </div>
+                            </div>
+                            <div class="bg-obsidian p-3 rounded-lg border border-borderDark">
+                                <div class="flex justify-between text-xs font-mono mb-1">
+                                    <span class="text-gray-400">Sikringsreserve</span>
+                                    <span class="text-neonPurple">20%</span>
+                                </div>
+                                <div class="w-full bg-gray-800 h-1.5 rounded-full">
+                                    <div class="bg-neonPurple h-full w-[20%] rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stor Sirkulær Sentermåler (601 / Total Poengsum som i bildet) -->
+                        <div class="flex flex-col items-center justify-center bg-obsidian p-4 rounded-xl border border-borderDark">
+                            <div class="relative w-32 h-32 flex items-center justify-center">
+                                <svg class="w-32 h-32 transform -rotate-90">
+                                    <circle cx="64" cy="64" r="54" stroke="#1f2733" stroke-width="10" fill="transparent" />
+                                    <circle cx="64" cy="64" r="54" stroke="#00f59b" stroke-width="10" fill="transparent" stroke-dasharray="339" stroke-dashoffset="68" stroke-linecap="round" />
+                                </svg>
+                                <div class="absolute text-center">
+                                    <div class="text-2xl font-bold font-mono text-white">601</div>
+                                    <div class="text-[10px] font-mono text-neonGreen uppercase">ECON INDEX</div>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-mono text-gray-400 mt-2">Lav systemisk risiko</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RAD 2.5: Autonome Time Series Strømmer, Random Point Aggregations & Million Time Flow Segmenter -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                <!-- Autonome Time Series Strømmer & Million Time Flow Segmenter (7 kolonner) -->
+                <div class="xl:col-span-7 bg-panel border border-borderDark rounded-xl p-4 flex flex-col justify-between">
+                    <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 rounded-full bg-neonGreen animate-ping"></span>
+                                <h2 class="text-sm font-semibold text-white">Autonome Time Series Strømmer & Million Flow Segmenter</h2>
+                            </div>
+                            <p class="text-xs text-gray-400 font-mono">Høyfrekvent mikrosekund-telemetri • 1.48M aktive flow-segmenter/sek</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span id="flow-counter" class="text-xs font-mono px-2.5 py-1 rounded bg-obsidian border border-neonGreen/40 text-neonGreen">1,482,910 SEG/s</span>
+                            <button onclick="toggleAutonomousStream()" id="stream-toggle-btn" class="text-xs font-mono px-2.5 py-1 rounded bg-neonGreen text-obsidian font-bold hover:opacity-90 transition">
+                                LIVE STREAM: PÅ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Million Time Flow Segmenter Visualisering (Interaktiv Matrise / Heatmap Bar) -->
+                    <div class="bg-obsidian border border-borderDark rounded-lg p-3 mb-3">
+                        <div class="flex justify-between text-[11px] font-mono text-gray-400 mb-1.5">
+                            <span>MILLION TIME FLOW SEGMENTER (T-0 til T-1,000,000 μs)</span>
+                            <span class="text-neonCyan" id="segment-throughput">99.98% INTEGRITET</span>
+                        </div>
+                        <div id="million-flow-matrix" class="grid grid-cols-24 gap-1 h-10">
+                            <!-- 24 dynamiske mikrosegment-blokker genereres av JS -->
+                        </div>
+                        <div class="flex justify-between text-[10px] font-mono text-gray-500 mt-1.5">
+                            <span>SEG #000,001</span>
+                            <span>SEG #250,000</span>
+                            <span>SEG #500,000</span>
+                            <span>SEG #750,000</span>
+                            <span>SEG #1,000,000</span>
+                        </div>
+                    </div>
+
+                    <!-- Autonom Time Series Sanntidskurve -->
+                    <div class="h-44 w-full">
+                        <canvas id="autonomousStreamChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Random Point Aggregations (Stokastisk Klynge- og Punkt-aggregering) (5 kolonner) -->
+                <div class="xl:col-span-5 bg-panel border border-borderDark rounded-xl p-4 flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-3">
+                        <div>
+                            <h2 class="text-sm font-semibold text-white">Random Point Aggregations</h2>
+                            <p class="text-xs text-gray-400 font-mono">Stokastisk Monte Carlo-punktfordeling & Klynge-sentroider</p>
+                        </div>
+                        <button onclick="regenerateRandomPoints()" class="text-xs font-mono px-2.5 py-1 rounded bg-panelHover hover:bg-borderDark text-neonPurple border border-neonPurple/40 transition">
+                            NY SAMPLE (N=10K)
+                        </button>
+                    </div>
+
+                    <div class="h-48 w-full bg-obsidian rounded-lg border border-borderDark p-2">
+                        <canvas id="randomPointChart"></canvas>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 mt-3 text-center font-mono">
+                        <div class="bg-obsidian border border-borderDark rounded-lg p-2">
+                            <div class="text-[10px] text-gray-500">KLYNGE-ENTROPI</div>
+                            <div class="text-xs font-bold text-neonGreen" id="rpa-entropy">0.142 bits</div>
+                        </div>
+                        <div class="bg-obsidian border border-borderDark rounded-lg p-2">
+                            <div class="text-[10px] text-gray-500">SENTROID-DRIFT</div>
+                            <div class="text-xs font-bold text-neonCyan" id="rpa-drift">+0.008 σ</div>
+                        </div>
+                        <div class="bg-obsidian border border-borderDark rounded-lg p-2">
+                            <div class="text-[10px] text-gray-500">AGGREGERT VOL</div>
+                            <div class="text-xs font-bold text-neonPurple" id="rpa-points">2.40M pts</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RAD 3: Machine Learning & Nevrale Nettverk Maler (Interaktiv Velger) -->
+            <div class="bg-panel border border-borderDark rounded-xl p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+                    <div>
+                        <h2 class="text-sm font-semibold text-white">Backend Nevrale Nettverk & Trading-Maler</h2>
+                        <p class="text-xs text-gray-400">Velg en ferdigtrent arkitektur for å simulere eller distribuere til MySQL 8.4 / Python-backend</p>
+                    </div>
+                    <span class="text-xs font-mono text-neonGreen">3 KLARE ARKITEKTURER</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Mal 1: Temporal Fusion Transformer -->
+                    <div class="bg-obsidian border border-borderDark hover:border-neonGreen/60 rounded-xl p-4 flex flex-col justify-between transition group">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-mono px-2 py-0.5 rounded bg-neonGreen/10 text-neonGreen">TIME-SERIES</span>
+                                <span class="text-xs font-mono text-gray-500">v8.4-ready</span>
+                            </div>
+                            <h3 class="font-semibold text-white group-hover:text-neonGreen transition">Temporal Fusion Transformer (TFT)</h3>
+                            <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                                Multi-horisont prisfremskrivning som kombinerer makroøkonomiske indikatorer, ordrebokdybde og sentiment-vektorer.
+                            </p>
+                            <div class="mt-3 p-2.5 rounded bg-panel border border-borderDark font-mono text-[11px] text-gray-300 space-y-1">
+                                <div>• Lag: 6 Attention Heads, 256 Hidden</div>
+                                <div>• Input: OHLCV + Sentiment Embeddings</div>
+                                <div>• Loss: Quantile Loss (P10/P50/P90)</div>
+                            </div>
+                        </div>
+                        <button onclick="deployTemplate('Temporal Fusion Transformer (TFT)', 'PyTorch + MySQL 8.4 Vector Store')" class="mt-4 w-full py-2 rounded-lg bg-neonGreen/10 hover:bg-neonGreen text-neonGreen hover:text-obsidian font-mono text-xs font-semibold border border-neonGreen/30 transition">
+                            AKTIVER MAL I PIPELINE
+                        </button>
+                    </div>
+
+                    <!-- Mal 2: Deep Reinforcement Learning (PPO) -->
+                    <div class="bg-obsidian border border-borderDark hover:border-neonCyan/60 rounded-xl p-4 flex flex-col justify-between transition group">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-mono px-2 py-0.5 rounded bg-neonCyan/10 text-neonCyan">RL AGENT</span>
+                                <span class="text-xs font-mono text-gray-500">HFT / HEDGE</span>
+                            </div>
+                            <h3 class="font-semibold text-white group-hover:text-neonCyan transition">PPO Portefølje- & Likviditetsagent</h3>
+                            <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                                Proximal Policy Optimization som dynamisk rebalanserer kapital mellom spot-trading, DeFi-pools og sikringsfond.
+                            </p>
+                            <div class="mt-3 p-2.5 rounded bg-panel border border-borderDark font-mono text-[11px] text-gray-300 space-y-1">
+                                <div>• Arkitektur: Actor-Critic MLP (512x512)</div>
+                                <div>• Belønning: Differential Sharpe Ratio</div>
+                                <div>• Maks Drawdown Sperre: 2.5%</div>
+                            </div>
+                        </div>
+                        <button onclick="deployTemplate('PPO Portefølje- & Likviditetsagent', 'Ray RLlib + MySQL 8.4 Ledger')" class="mt-4 w-full py-2 rounded-lg bg-neonCyan/10 hover:bg-neonCyan text-neonCyan hover:text-obsidian font-mono text-xs font-semibold border border-neonCyan/30 transition">
+                            AKTIVER MAL I PIPELINE
+                        </button>
+                    </div>
+
+                    <!-- Mal 3: Machine Finansiering & Kreditt-GNN -->
+                    <div class="bg-obsidian border border-borderDark hover:border-neonPurple/60 rounded-xl p-4 flex flex-col justify-between transition group">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-mono px-2 py-0.5 rounded bg-neonPurple/10 text-neonPurple">SUPER-ØKONOMI</span>
+                                <span class="text-xs font-mono text-gray-500">GRAPH NN</span>
+                            </div>
+                            <h3 class="font-semibold text-white group-hover:text-neonPurple transition">Graph Neural Network (GNN) Finansiering</h3>
+                            <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                                Analyserer transaksjonsgrafer og kontantstrømmer for sanntids risikoprising, mikrofinansiering og kapitalallokering.
+                            </p>
+                            <div class="mt-3 p-2.5 rounded bg-panel border border-borderDark font-mono text-[11px] text-gray-300 space-y-1">
+                                <div>• Arkitektur: GraphSAGE + Attention</div>
+                                <div>• Sanntids PD/LGD Kredittscoring</div>
+                                <div>• Automatisk Rente- & Marginjustering</div>
+                            </div>
+                        </div>
+                        <button onclick="deployTemplate('Graph Neural Network (GNN) Finansiering', 'PyG + MySQL 8.4 Graph/JSON')" class="mt-4 w-full py-2 rounded-lg bg-neonPurple/10 hover:bg-neonPurple text-neonPurple hover:text-white font-mono text-xs font-semibold border border-neonPurple/30 transition">
+                            AKTIVER MAL I PIPELINE
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Høyre Sidepanel: Live Signal-feed & Hurtig Ordre/ML-Simulator (Som i referansebildet) -->
+        <aside class="w-full lg:w-80 bg-panel border-t lg:border-t-0 lg:border-l border-borderDark p-4 flex flex-col justify-between space-y-5">
+            
+            <!-- Live Nevrale Signaler -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-mono uppercase tracking-wider text-gray-400">Live ML Signaler</span>
+                    <span class="w-2 h-2 rounded-full bg-neonGreen animate-ping"></span>
+                </div>
+                
+                <div id="signal-feed" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    <!-- Signaler fylles inn av JS -->
+                </div>
+            </div>
+
+            <!-- Super-Økonomi & ML-Finansiering Kalkulator -->
+            <div class="bg-obsidian border border-borderDark rounded-xl p-4 space-y-3">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xs font-mono uppercase text-neonCyan">ML Finansieringsmotor</h3>
+                    <span class="text-[11px] font-mono text-gray-500">AUTO-QUOTE</span>
+                </div>
+                
+                <div>
+                    <label class="block text-[11px] font-mono text-gray-400 mb-1">Kapitalbeløp (NOK)</label>
+                    <input type="number" id="loan-amount" value="500000" step="50000" oninput="calculateSuperEconomy()" class="w-full bg-panel border border-borderDark rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-neonGreen">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-mono text-gray-400 mb-1">AI Risikoprofil</label>
+                    <select id="risk-profile" onchange="calculateSuperEconomy()" class="w-full bg-panel border border-borderDark rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-neonGreen">
+                        <option value="conservative">Konservativ (Lav volatilitet)</option>
+                        <option value="balanced" selected>Balansert (TFT + PPO)</option>
+                        <option value="aggressive">Super-Vekst (Høy Alpha)</option>
+                    </select>
+                </div>
+
+                <div class="pt-2 border-t border-borderDark space-y-1.5 text-xs font-mono">
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">Estimert AI-avkastning:</span>
+                        <span id="est-yield" class="text-neonGreen font-semibold">+112 500 NOK/år</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">Kredittkostnad (ML-score):</span>
+                        <span id="est-rate" class="text-neonCyan">2.85% p.a.</span>
+                    </div>
+                </div>
+
+                <button onclick="executeSimulation()" class="w-full py-2.5 rounded-lg bg-gradient-to-r from-neonGreen to-neonCyan text-obsidian font-mono font-bold text-xs shadow-lg shadow-neonGreen/10 hover:opacity-90 transition">
+                    KJØR NEVRAL SIMULERING
+                </button>
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- Modal for MySQL 8.4 Skjema Forhåndsvisning -->
+    <div id="sql-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-panel border border-borderDark rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="p-4 border-b border-borderDark flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-neonCyan"></span>
+                    <h3 class="font-mono text-sm font-bold text-white">MySQL 8.4 LTS // Neural Vector & Trading Schema</h3>
+                </div>
+                <button onclick="toggleSqlModal()" class="text-gray-400 hover:text-white font-mono text-sm px-2 py-1">LUKK [X]</button>
+            </div>
+            <div class="p-4 overflow-y-auto font-mono text-xs text-gray-300 bg-obsidian space-y-3">
+                <p class="text-neonGreen">-- Bruker MySQL 8.4 nyheter: VECTOR(1536) for nevrale embeddings, JSON_VALUE indekser og CHECK constraints.</p>
+                <pre class="whitespace-pre-wrap text-[11px] leading-relaxed text-gray-300" id="sql-preview-code"></pre>
+            </div>
+            <div class="p-3 border-t border-borderDark flex justify-between items-center bg-panel">
+                <span id="copy-status" class="text-xs font-mono text-neonGreen"></span>
+                <button onclick="copySqlCode()" class="px-4 py-2 rounded-lg bg-neonCyan text-obsidian font-mono font-bold text-xs hover:opacity-90 transition">
+                    KOPIER SQL-KODE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast / Meldingssystem -->
+    <div id="toast-box" class="fixed bottom-4 right-4 bg-panel border border-neonGreen text-white px-4 py-3 rounded-xl shadow-xl font-mono text-xs hidden items-center space-x-3 z-50">
+        <span class="w-2 h-2 rounded-full bg-neonGreen"></span>
+        <span id="toast-message">System oppdatert.</span>
+    </div>
+
+    <script>
+        // --- 1. Hovedgraf med Chart.js (Kombinert stolpe + nevrale prediksjonslinjer) ---
+        let mainChart;
+        function initMainChart() {
+            const ctx = document.getElementById('neuralMainChart').getContext('2d');
+            
+            const gradientGreen = ctx.createLinearGradient(0, 0, 0, 260);
+            gradientGreen.addColorStop(0, 'rgba(0, 245, 155, 0.35)');
+            gradientGreen.addColorStop(1, 'rgba(0, 245, 155, 0.0)');
+
+            const labels = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+            
+            mainChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Nevral Prediksjon (TFT)',
+                            data: [62, 68, 65, 74, 79, 76, 84, 88, 85, 92, 96, 99],
+                            borderColor: '#00f59b',
+                            backgroundColor: gradientGreen,
+                            borderWidth: 2.5,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#00f59b'
+                        },
+                        {
+                            type: 'line',
+                            label: 'Faktisk Markedsindeks',
+                            data: [60, 65, 67, 71, 77, 78, 81, 86, 87, 90, 94, 97],
+                            borderColor: '#00d2ff',
+                            borderWidth: 1.8,
+                            borderDash: [4, 4],
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            type: 'bar',
+                            label: 'AI Likviditetsvolum',
+                            data: [35, 48, 42, 55, 62, 49, 68, 72, 60, 78, 84, 89],
+                            backgroundColor: 'rgba(0, 245, 155, 0.18)',
+                            borderColor: 'rgba(0, 245, 155, 0.4)',
+                            borderWidth: 1,
+                            borderRadius: 4,
+                            barThickness: 12
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#9ca3af', font: { family: 'JetBrains Mono', size: 11 } }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(31, 39, 51, 0.5)' },
+                            ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 10 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(31, 39, 51, 0.5)' },
+                            ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartTimeframe(tf) {
+            const multiplier = tf === '1H' ? 1 : tf === '4H' ? 1.15 : 1.3;
+            mainChart.data.datasets[0].data = mainChart.data.datasets[0].data.map(v => Math.min(120, Math.round(v * (0.95 + Math.random() * 0.1) * multiplier)));
+            mainChart.update();
+            showToast(`Oppdaterte nevrale vekter for tidsramme: ${tf}`);
+        }
+
+        // --- 2. Live Nevrale Signaler Feed ---
+        const initialSignals = [
+            { pair: 'BTC/USD', action: 'LONG', conf: '94.8%', model: 'TFT-v4', time: 'Nå' },
+            { pair: 'ETH/NOK', action: 'LONG', conf: '91.2%', model: 'PPO-Agent', time: '2m siden' },
+            { pair: 'NVDA.US', action: 'HOLD', conf: '87.5%', model: 'GNN-Macro', time: '5m siden' },
+            { pair: 'EUR/NOK', action: 'SHORT', conf: '89.0%', model: 'LSTM-FX', time: '9m siden' },
+            { pair: 'SOL/USD', action: 'LONG', conf: '93.1%', model: 'TFT-v4', time: '14m siden' }
+        ];
+
+        function renderSignals() {
+            const feed = document.getElementById('signal-feed');
+            feed.innerHTML = initialSignals.map(s => {
+                const badgeColor = s.action === 'LONG' ? 'text-neonGreen bg-neonGreen/10 border-neonGreen/30' : 
+                                   s.action === 'SHORT' ? 'text-rose-400 bg-rose-500/10 border-rose-500/30' : 
+                                   'text-neonCyan bg-neonCyan/10 border-neonCyan/30';
+                return `
+                    <div class="bg-obsidian border border-borderDark p-2.5 rounded-lg flex items-center justify-between text-xs font-mono">
+                        <div>
+                            <div class="font-bold text-white">${s.pair}</div>
+                            <div class="text-[10px] text-gray-500">${s.model} • ${s.time}</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${badgeColor}">${s.action}</span>
+                            <div class="text-[10px] text-gray-400 mt-1">Conf: <span class="text-white">${s.conf}</span></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 3. Super-Økonomi Kalkulator ---
+        function calculateSuperEconomy() {
+            const amount = parseFloat(document.getElementById('loan-amount').value) || 0;
+            const profile = document.getElementById('risk-profile').value;
+            
+            let yieldRate = 0.225;
+            let creditRate = 2.85;
+
+            if (profile === 'conservative') {
+                yieldRate = 0.124;
+                creditRate = 1.95;
+            } else if (profile === 'aggressive') {
+                yieldRate = 0.348;
+                creditRate = 3.90;
+            }
+
+            const estYield = Math.round(amount * yieldRate);
+            document.getElementById('est-yield').textContent = `+${estYield.toLocaleString('no-NO')} NOK/år`;
+            document.getElementById('est-rate').textContent = `${creditRate.toFixed(2)}% p.a.`;
+        }
+
+        function executeSimulation() {
+            const alphaEl = document.getElementById('kpi-alpha');
+            const newScore = Math.min(99, parseInt(alphaEl.textContent) + 1);
+            alphaEl.textContent = newScore;
+            showToast(`Simulering fullført! Ny Alpha Score lagret i MySQL 8.4 (${newScore}/100).`);
+        }
+
+        // --- 4. Aktiver ML-Mal ---
+        function deployTemplate(name, stack) {
+            showToast(`Mal aktivert: ${name} (${stack})`);
+        }
+
+        // --- 5. Navigasjon & Modal ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-neonGreen/10', 'text-neonGreen', 'border', 'border-neonGreen/30');
+                btn.classList.add('text-gray-400');
+            });
+            const active = document.getElementById('nav-' + tabId);
+            active.classList.add('bg-neonGreen/10', 'text-neonGreen', 'border', 'border-neonGreen/30');
+            active.classList.remove('text-gray-400');
+            showToast(`Viser modul: ${tabId.toUpperCase()}`);
+        }
+
+        const mysqlSchemaSnippet = `CREATE DATABASE IF NOT EXISTS nexus_quant_ai CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE nexus_quant_ai;
+
+-- 1. Nevrale Nettverk Maler & Hyperparametere
+CREATE TABLE neural_model_templates (
+    model_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    model_code VARCHAR(64) NOT NULL UNIQUE,
+    architecture_type ENUM('TFT', 'LSTM', 'PPO_RL', 'GNN', 'TRANSFORMER') NOT NULL,
+    hyperparameters JSON NOT NULL,
+    validation_sharpe DECIMAL(6,3) DEFAULT 0.000,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6)
+) ENGINE=InnoDB;
+
+-- 2. Markedsdata med MySQL 8.4 Native VECTOR(1536) for AI-Embeddings
+CREATE TABLE market_neural_signals (
+    signal_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    model_id BIGINT UNSIGNED NOT NULL,
+    symbol VARCHAR(20) NOT NULL,
+    predicted_direction ENUM('LONG', 'SHORT', 'HOLD') NOT NULL,
+    confidence_score DECIMAL(5,2) NOT NULL,
+    market_state_embedding VECTOR(1536) NOT NULL, -- MySQL 8.4 Vector Type
+    executed_price DECIMAL(18,8) NOT NULL,
+    created_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6),
+    INDEX idx_symbol_time (symbol, created_at),
+    CONSTRAINT fk_signal_model FOREIGN KEY (model_id) REFERENCES neural_model_templates(model_id)
+) ENGINE=InnoDB;`;
+
+        function toggleSqlModal() {
+            const modal = document.getElementById('sql-modal');
+            document.getElementById('sql-preview-code').textContent = mysqlSchemaSnippet;
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+
+        function copySqlCode() {
+            const tempText = document.createElement('textarea');
+            tempText.value = mysqlSchemaSnippet;
+            document.body.appendChild(tempText);
+            tempText.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempText);
+            document.getElementById('copy-status').textContent = 'Kopiert til utklippstavle!';
+            setTimeout(() => document.getElementById('copy-status').textContent = '', 2500);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3200);
+        }
+
+        // --- 6. Autonome Time Series Strømmer, Random Point Aggregations & Million Flow Segmenter ---
+        let streamChart;
+        let randomPointChart;
+        let streamActive = true;
+        let streamInterval;
+
+        function initAutonomousStreamChart() {
+            const ctx = document.getElementById('autonomousStreamChart').getContext('2d');
+            const initialLabels = Array.from({ length: 30 }, (_, i) => `T-${30 - i}ms`);
+            const streamA = Array.from({ length: 30 }, () => 50 + Math.random() * 35);
+            const streamB = Array.from({ length: 30 }, () => 40 + Math.random() * 30);
+
+            streamChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: initialLabels,
+                    datasets: [
+                        {
+                            label: 'Autonom Strøm Alpha (μs)',
+                            data: streamA,
+                            borderColor: '#00f59b',
+                            borderWidth: 2,
+                            tension: 0.35,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Likviditets-Flow Beta (μs)',
+                            data: streamB,
+                            borderColor: '#00d2ff',
+                            borderWidth: 1.5,
+                            tension: 0.35,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                        legend: { labels: { color: '#9ca3af', font: { family: 'JetBrains Mono', size: 10 } } }
+                    },
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            grid: { color: 'rgba(31, 39, 51, 0.4)' },
+                            ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 9 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMillionFlowMatrix() {
+            const container = document.getElementById('million-flow-matrix');
+            if (!container) return;
+            container.style.gridTemplateColumns = 'repeat(24, minmax(0, 1fr))';
+            let html = '';
+            for (let i = 0; i < 24; i++) {
+                const intensity = Math.random();
+                let colorClass = 'bg-neonGreen/20';
+                if (intensity > 0.8) colorClass = 'bg-neonGreen shadow-sm shadow-neonGreen/50';
+                else if (intensity > 0.5) colorClass = 'bg-neonCyan/60';
+                else if (intensity > 0.25) colorClass = 'bg-neonGreen/45';
+                html += `<div class="h-full rounded-sm ${colorClass} transition-all duration-300" title="Segment #${(i + 1) * 41666}"></div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function initRandomPointChart() {
+            const ctx = document.getElementById('randomPointChart').getContext('2d');
+            randomPointChart = new Chart(ctx, {
+                type: 'scatter',
+                data: generateRandomPointDatasets(),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#9ca3af', font: { family: 'JetBrains Mono', size: 10 } } }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(31, 39, 51, 0.4)' },
+                            ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 9 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(31, 39, 51, 0.4)' },
+                            ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 9 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateRandomPointDatasets() {
+            const randomPoints = Array.from({ length: 45 }, () => ({
+                x: +(Math.random() * 100).toFixed(1),
+                y: +(Math.random() * 100).toFixed(1)
+            }));
+            const centroids = [
+                { x: 25, y: 72 },
+                { x: 68, y: 45 },
+                { x: 82, y: 84 }
+            ];
+            return {
+                datasets: [
+                    {
+                        label: 'Stokastiske Punkter',
+                        data: randomPoints,
+                        backgroundColor: 'rgba(0, 210, 255, 0.55)',
+                        pointRadius: 3
+                    },
+                    {
+                        label: 'Aggregerte Sentroider',
+                        data: centroids,
+                        backgroundColor: '#00f59b',
+                        borderColor: '#ffffff',
+                        borderWidth: 1.5,
+                        pointRadius: 7,
+                        pointStyle: 'rectRot'
+                    }
+                ]
+            };
+        }
+
+        function regenerateRandomPoints() {
+            if (!randomPointChart) return;
+            randomPointChart.data = generateRandomPointDatasets();
+            randomPointChart.update();
+            document.getElementById('rpa-entropy').textContent = (0.11 + Math.random() * 0.08).toFixed(3) + ' bits';
+            document.getElementById('rpa-drift').textContent = '+' + (0.002 + Math.random() * 0.015).toFixed(3) + ' σ';
+            showToast('Genererte ny Random Point Aggregation (10,000 stokastiske punkter).');
+        }
+
+        function startAutonomousStreamLoop() {
+            streamInterval = setInterval(() => {
+                if (!streamActive || !streamChart) return;
+                const dA = streamChart.data.datasets[0].data;
+                const dB = streamChart.data.datasets[1].data;
+                dA.shift();
+                dB.shift();
+                dA.push(45 + Math.random() * 45);
+                dB.push(35 + Math.random() * 40);
+                streamChart.update();
+
+                renderMillionFlowMatrix();
+                const segCount = Math.floor(1420000 + Math.random() * 150000);
+                document.getElementById('flow-counter').textContent = `${segCount.toLocaleString('en-US')} SEG/s`;
+            }, 900);
+        }
+
+        function toggleAutonomousStream() {
+            streamActive = !streamActive;
+            const btn = document.getElementById('stream-toggle-btn');
+            if (streamActive) {
+                btn.textContent = 'LIVE STREAM: PÅ';
+                btn.classList.replace('bg-gray-700', 'bg-neonGreen');
+                btn.classList.replace('text-gray-300', 'text-obsidian');
+            } else {
+                btn.textContent = 'LIVE STREAM: PAUSE';
+                btn.classList.replace('bg-neonGreen', 'bg-gray-700');
+                btn.classList.replace('text-obsidian', 'text-gray-300');
+            }
+        }
+
+        // Initialiser ved oppstart
+        window.addEventListener('DOMContentLoaded', () => {
+            initMainChart();
+            renderSignals();
+            calculateSuperEconomy();
+            initAutonomousStreamChart();
+            renderMillionFlowMatrix();
+            initRandomPointChart();
+            startAutonomousStreamLoop();
+        });
+    </script>
+</body>
+</html>
